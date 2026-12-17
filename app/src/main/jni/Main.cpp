@@ -97,3 +97,10 @@ void lib_main() {
     DobbyHook((void *) clock_gettime, AnyPtr{(void *) my_cgt}, AnyPtr{(void *) &old_cgt});
     LOGI(OBFUSCATE("Speed hook installed"));
 }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: so
+          if-no-files-found: warn
+          path: |
+            app/build/intermediates/cxx/Debug/*/obj/local/arm64-v8a/*.so
+            app/build/intermediates/cxx/Debug/*/lib/arm64-v8a/*.so
