@@ -3,13 +3,13 @@
 #include <cstring>
 #include <pthread.h>
 #include <thread>
-#include <cstring>
 #include <string>
 #include <jni.h>
 #include <unistd.h>
 #include <fstream>
 #include <iostream>
 #include <dlfcn.h>
+#include <time.h>
 #include "Includes/Logger.h"
 #include "Includes/obfuscate.h"
 #include "Includes/Utils.hpp"
@@ -17,15 +17,12 @@
 #include "Menu/Jni.hpp"
 #include "Includes/Macros.h"
 #include "dobby.h"
-#include <time.h>
-#include <pthread.h>
-#include "And64InlineHook/And64InlineHook.hpp"
 
 static float g_scale = 1.0f;
 static bool g_init = false;
 static int64_t g_realBase, g_fakeBase;
 static pthread_mutex_t g_mtx = PTHREAD_MUTEX_INITIALIZER;
-static int (*old_cgt)(clockid_t, struct timespec *);
+static int (*old_cgt)(clockid_t, struct timespec *) = nullptr;
 
 static inline int64_t ns(const timespec &t) {
     return (int64_t)t.tv_sec * 1000000000LL + t.tv_nsec;
@@ -45,6 +42,7 @@ int my_cgt(clockid_t clk, struct timespec *ts) {
 }
 
 void SetScale(float s) {
+    if (!old_cgt) return;
     timespec t; old_cgt(CLOCK_MONOTONIC, &t);
     int64_t real = ns(t);
     pthread_mutex_lock(&g_mtx);
@@ -54,4 +52,9 @@ void SetScale(float s) {
     }
     g_scale = s;
     pthread_mutex_unlock(&g_mtx);
+}
+
+__attribute__((constructor))
+static void InitSpeedHook() {
+    DobbyHook((void *)clock_gettime, (void *)my_cgt, (void **)&old_cgt);
 }
